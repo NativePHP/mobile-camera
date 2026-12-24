@@ -146,3 +146,18 @@ describe('Composer Configuration', function () {
         }
     });
 });
+
+it('keeps each Android gallery request ID through asynchronous processing', function () {
+    $source = file_get_contents($this->pluginPath.'/resources/android/CameraCoordinator.kt');
+    $callbacks = explode('val selectionId = pendingGalleryId', $source);
+
+    expect($callbacks)->toHaveCount(3);
+
+    foreach (array_slice($callbacks, 1) as $callback) {
+        $body = explode('pendingGalleryId = null', $callback, 2)[0];
+
+        expect($body)->toContain('fileProcessingExecutor?.execute')
+            ->not->toContain('pendingGalleryId');
+        expect(substr_count($body, 'selectionId?.let { put("id", it) }'))->toBe(3);
+    }
+});

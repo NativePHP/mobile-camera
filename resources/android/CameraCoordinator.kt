@@ -339,7 +339,8 @@ class CameraCoordinator : Fragment() {
             Log.d(TAG, "📸 Single gallery picker callback triggered")
             Log.d(TAG, "🔍 Received URI: $uri")
 
-            // Use default event if not provided
+            // The callback clears pending state before the worker can finish.
+            val selectionId = pendingGalleryId
             val eventClass = pendingGalleryEvent ?: "Native\\Mobile\\Events\\Gallery\\MediaSelected"
 
             if (uri != null) {
@@ -383,7 +384,7 @@ class CameraCoordinator : Fragment() {
                             put("success", true)
                             put("files", filesArray)
                             put("count", 1)
-                            pendingGalleryId?.let { put("id", it) }
+                            selectionId?.let { put("id", it) }
                         }
 
                         // Dispatch on main thread
@@ -401,8 +402,9 @@ class CameraCoordinator : Fragment() {
                                 put("files", JSONArray())
                                 put("count", 0)
                                 put("error", "Failed to process file: ${e.message}")
+                                selectionId?.let { put("id", it) }
                             }
-                            dispatchEvent("Native\\Mobile\\Events\\Gallery\\MediaSelected", payload.toString())
+                            dispatchEvent(eventClass, payload.toString())
                         }
                     }
                 }
@@ -415,7 +417,7 @@ class CameraCoordinator : Fragment() {
                     put("files", JSONArray())
                     put("count", 0)
                     put("cancelled", true)
-                    pendingGalleryId?.let { put("id", it) }
+                    selectionId?.let { put("id", it) }
                 }
 
                 Log.d(TAG, "📤 Dispatching $eventClass event (cancelled) with payload: ${payload.toString()}")
@@ -440,7 +442,8 @@ class CameraCoordinator : Fragment() {
 
             Log.d(TAG, "📸 Multiple gallery picker callback triggered with ${uris.size} items")
 
-            // Use default event if not provided
+            // The callback clears pending state before the worker can finish.
+            val selectionId = pendingGalleryId
             val eventClass = pendingGalleryEvent ?: "Native\\Mobile\\Events\\Gallery\\MediaSelected"
 
             if (uris.isNotEmpty()) {
@@ -486,7 +489,7 @@ class CameraCoordinator : Fragment() {
                             put("success", true)
                             put("files", filesArray)
                             put("count", uris.size)
-                            pendingGalleryId?.let { put("id", it) }
+                            selectionId?.let { put("id", it) }
                         }
 
                         // Dispatch on main thread
@@ -504,7 +507,7 @@ class CameraCoordinator : Fragment() {
                                 put("files", JSONArray())
                                 put("count", 0)
                                 put("error", "Failed to process files: ${e.message}")
-                                pendingGalleryId?.let { put("id", it) }
+                                selectionId?.let { put("id", it) }
                             }
                             dispatchEvent(eventClass, payload.toString())
                         }
@@ -517,7 +520,7 @@ class CameraCoordinator : Fragment() {
                     put("files", JSONArray())
                     put("count", 0)
                     put("cancelled", true)
-                    pendingGalleryId?.let { put("id", it) }
+                    selectionId?.let { put("id", it) }
                 }
                 dispatchEvent(eventClass, payload.toString())
             }
